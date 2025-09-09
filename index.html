@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gunting Batu Kertas — Bot Jaka</title>
+  <style>
+    :root{--bg:#0f1724;--card:#111827;--accent:#7c3aed;--muted:#9ca3af;--win:#16a34a;--lose:#ef4444}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,Segoe UI,Roboto,system-ui,-apple-system,"Helvetica Neue",Arial;color:#e6edf3;background:linear-gradient(180deg,#071025 0%,#0b1220 100%);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px}
+    .container{width:100%;max-width:820px;background:var(--card);border-radius:14px;padding:24px;box-shadow:0 10px 30px rgba(2,6,23,.6);}
+    header{display:flex;align-items:center;gap:16px}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#5b21b6);display:flex;align-items:center;justify-content:center;font-weight:700;color:white;font-size:20px}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:4px 0 18px;color:var(--muted);font-size:13px}
+
+    .board{display:grid;grid-template-columns:1fr 260px;gap:20px}
+
+    .play-area{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:18px;border-radius:12px}
+    .choices{display:flex;gap:12px;justify-content:space-between}
+    .btn{flex:1;padding:12px;border-radius:10px;border:2px solid rgba(255,255,255,0.04);background:transparent;color:white;font-weight:600;cursor:pointer;transition:transform .12s,box-shadow .12s}
+    .btn:active{transform:scale(.98)}
+    .btn .label{display:block;font-size:14px}
+    .btn .emoji{font-size:22px;display:block}
+
+    .panel{padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);margin-top:12px}
+    .result{font-size:18px;font-weight:700;margin:8px 0}
+    .muted{color:var(--muted);font-size:13px}
+
+    aside.stats{background:linear-gradient(180deg,rgba(255,255,255,0.015),transparent);padding:18px;border-radius:12px}
+    .who{display:flex;align-items:center;gap:12px}
+    .avatar{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,#06b6d4,#7c3aed);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    .score{margin-top:14px;display:flex;gap:12px}
+    .score .card{flex:1;padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);text-align:center}
+    .small{font-size:12px;color:var(--muted)}
+    .big{font-size:28px;font-weight:800}
+
+    .controls{display:flex;gap:8px;margin-top:14px}
+    .ghost{background:transparent;border:1px dashed rgba(255,255,255,0.04);padding:8px 10px;border-radius:8px;color:var(--muted);cursor:pointer}
+
+    footer{margin-top:14px;color:var(--muted);font-size:12px;text-align:center}
+
+    .flash-win{color:var(--win)}
+    .flash-lose{color:var(--lose)}
+
+    @media (max-width:720px){.board{grid-template-columns:1fr;}.choices{flex-direction:column}.btn{width:100%}}
+  </style>
+</head>
+<body>
+  <div class="container" role="application">
+    <header>
+      <div class="logo">GK</div>
+      <div>
+        <h1>Gunting • Batu • Kertas — vs Jaka</h1>
+        <p class="lead">Main melawan bot bernama <strong>Jaka</strong>. Pilih satu, lalu lihat siapa menang!</p>
+      </div>
+    </header>
+
+    <main class="board" aria-live="polite">
+      <section class="play-area" aria-label="Area permainan">
+        <div class="panel">
+          <div class="muted">Pilih aksi kamu</div>
+          <div class="choices" role="group" aria-label="Pilihan">
+            <button class="btn" data-move="gunting" id="btn-gunting"><span class="emoji">✂️</span><span class="label">Gunting</span></button>
+            <button class="btn" data-move="batu" id="btn-batu"><span class="emoji">🪨</span><span class="label">Batu</span></button>
+            <button class="btn" data-move="kertas" id="btn-kertas"><span class="emoji">📄</span><span class="label">Kertas</span></button>
+          </div>
+        </div>
+
+        <div class="panel" id="round-panel">
+          <div class="muted">Hasil ronde</div>
+          <div class="result" id="result-text">Belum ada ronde — ayo mulai!</div>
+
+          <div class="muted">Detail:</div>
+          <div id="detail" class="muted">Kamu: -  •  Jaka: -</div>
+
+          <div style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap">
+            <button class="ghost" id="btn-next">Main lagi</button>
+            <button class="ghost" id="btn-reset">Reset skor</button>
+            <div style="flex:1"></div>
+            <div class="muted">Bot: <strong>Jaka</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="stats" aria-label="Statistik pemain">
+        <div class="who">
+          <div class="avatar">K</div>
+          <div>
+            <div style="font-weight:700">Kamu</div>
+            <div class="small">Pemain manusia</div>
+          </div>
+        </div>
+
+        <div class="score">
+          <div class="card">
+            <div class="small">Skor Kamu</div>
+            <div class="big" id="score-player">0</div>
+          </div>
+          <div class="card">
+            <div class="small">Skor Jaka</div>
+            <div class="big" id="score-bot">0</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="muted">Statistik ringkas</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <div class="card" style="flex:1">
+            <div class="small">Ronde</div>
+            <div class="big" id="round-count">0</div>
+          </div>
+          <div class="card" style="flex:1">
+            <div class="small">Seri</div>
+            <div class="big" id="ties">0</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="ghost" id="how">Cara main</button>
+        </div>
+
+      </aside>
+    </main>
+
+    <footer>
+      Dibuat dengan ❤️ — Bot bernama <strong>Jaka</strong>. Versi sederhana, bisa dikembangkan.
+    </footer>
+  </div>
+
+  <script>
+    // Simple Rock-Paper-Scissors logic (Gunting-Batu-Kertas)
+    const moves = ['gunting','batu','kertas'];
+
+    const beat = {
+      gunting: 'kertas',
+      kertas: 'batu',
+      batu: 'gunting'
+    };
+
+    let scorePlayer = 0, scoreBot = 0, round = 0, ties = 0;
+
+    const el = id => document.getElementById(id);
+    const resultText = el('result-text');
+    const detail = el('detail');
+    const scorePlayerEl = el('score-player');
+    const scoreBotEl = el('score-bot');
+    const roundEl = el('round-count');
+    const tiesEl = el('ties');
+
+    function botChoice(){
+      // Random choice — bisa dikembangkan jadi 'smart' nantinya
+      return moves[Math.floor(Math.random()*moves.length)];
+    }
+
+    function play(playerMove){
+      const jau = botChoice();
+      round++;
+      roundEl.textContent = round;
+
+      detail.textContent = `Kamu: ${capital(playerMove)}  •  Jaka: ${capital(jau)}`;
+
+      if(playerMove === jau){
+        ties++;
+        tiesEl.textContent = ties;
+        resultText.textContent = 'Seri! Tidak ada yang menang.';
+        resultText.className = '';
+      } else if(beat[playerMove] === jau){
+        // player wins
+        scorePlayer++;
+        scorePlayerEl.textContent = scorePlayer;
+        resultText.textContent = `Kamu menang! ${capital(playerMove)} mengalahkan ${capital(jau)}.`;
+        resultText.className = 'flash-win';
+      } else {
+        // bot wins
+        scoreBot++;
+        scoreBotEl.textContent = scoreBot;
+        resultText.textContent = `Jaka menang! ${capital(jau)} mengalahkan ${capital(playerMove)}.`;
+        resultText.className = 'flash-lose';
+      }
+
+      // small animation: highlight chosen button
+      highlightChoice(playerMove);
+    }
+
+    function capital(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+
+    function highlightChoice(move){
+      document.querySelectorAll('.btn').forEach(b=>b.style.boxShadow='none');
+      const b = document.querySelector(`.btn[data-move="${move}"]`);
+      if(b){b.style.boxShadow = '0 6px 18px rgba(0,0,0,0.6)';}
+    }
+
+    document.querySelectorAll('.btn').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        const move = btn.dataset.move;
+        play(move);
+      });
+    });
+
+    el('btn-next').addEventListener('click',()=>{
+      resultText.textContent = 'Pilih aksi kamu.';
+      resultText.className = '';
+      detail.textContent = 'Kamu: -  •  Jaka: -';
+    });
+
+    el('btn-reset').addEventListener('click',()=>{
+      scorePlayer = 0; scoreBot = 0; round = 0; ties = 0;
+      scorePlayerEl.textContent = 0; scoreBotEl.textContent = 0; roundEl.textContent = 0; tiesEl.textContent = 0;
+      resultText.textContent = 'Skor direset. Ayo mulai lagi!';
+      resultText.className = '';
+      detail.textContent = 'Kamu: -  •  Jaka: -';
+      document.querySelectorAll('.btn').forEach(b=>b.style.boxShadow='none');
+    });
+
+    el('how').addEventListener('click',()=>{
+      alert('Aturan sederhana:\n- Gunting mengalahkan Kertas\n- Kertas mengalahkan Batu\n- Batu mengalahkan Gunting\nPilih salah satu tombol untuk bermain melawan Jaka.\nSelamat bermain!');
+    });
+
+    // Accessibility: keyboard support
+    window.addEventListener('keydown',(e)=>{
+      if(e.key === '1') document.querySelector('[data-move="gunting"]').click();
+      if(e.key === '2') document.querySelector('[data-move="batu"]').click();
+      if(e.key === '3') document.querySelector('[data-move="kertas"]').click();
+    });
+
+  </script>
+</body>
+</html>
